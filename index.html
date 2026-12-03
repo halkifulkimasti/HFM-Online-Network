@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HFM Online — Watch, Clips & Community</title>
+  <meta name="description" content="HFM Online is a next-generation social media platform combining Watch videos, short Clips, Voice Replies, and Community Circles." />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #14171d;
+      --surface-2: #1e222b;
+      --border: #2a2f3a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #f43f5e;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    .app-shell { max-width: 640px; margin: 0 auto; min-height: 100vh; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--bg); }
+
+    /* Sticky Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11, 13, 16, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 12px 16px;
+    }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.18rem; letter-spacing: -0.3px; }
+    .brand-badge {
+      padding: 0 9px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 0.85rem;
+    }
+    .user-chip {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* Unique 3-Mode Hybrid Switcher */
+    .mode-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .mode-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 8px 6px; border-radius: 9px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .mode-btn.active { background: var(--surface-2); color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+    /* Creator Stories / Live Circles Strip */
+    .circles-strip {
+      display: flex; gap: 12px; overflow-x: auto; padding: 12px 16px;
+      border-bottom: 1px solid var(--border); scrollbar-width: none;
+    }
+    .circles-strip::-webkit-scrollbar { display: none; }
+    .circle-item { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 64px; cursor: pointer; }
+    .circle-ring {
+      width: 56px; height: 56px; border-radius: 50%; padding: 2px;
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+    }
+    .circle-avatar {
+      width: 100%; height: 100%; border-radius: 50%; background: var(--surface-2);
+      border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem;
+    }
+    .circle-name { font-size: 0.74rem; color: var(--muted); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Composer Box */
+    .composer {
+      padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .composer textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 10px 12px; font-size: 0.92rem; resize: none;
+    }
+    .composer-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+    }
+    .composer-select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; border-radius: 9px; font-size: 0.82rem; font-weight: 600;
+    }
+    .file-label {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 11px; border-radius: 9px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .post-btn {
+      background: var(--primary); color: #05101a; border: none;
+      padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; cursor: pointer;
+    }
+
+    /* Feed Cards */
+    .feed { display: flex; flex-direction: column; }
+    .post-card { padding: 16px; border-bottom: 1px solid var(--border); }
+    .post-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .author-box { display: flex; align-items: center; gap: 10px; }
+    .author-pic {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary);
+    }
+    .author-name { font-weight: 700; font-size: 0.94rem; display: flex; align-items: center; gap: 6px; }
+    .mode-pill {
+      font-size: 0.68rem; padding: 2px 7px; border-radius: 6px;
+      background: var(--surface-2); color: var(--primary); font-weight: 700; text-transform: uppercase;
+    }
+    .post-time { font-size: 0.76rem; color: var(--muted); }
+    .follow-btn {
+      background: var(--text); color: #000; border: none; padding: 6px 14px;
+      border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .follow-btn.following { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .post-caption { font-size: 0.94rem; line-height: 1.5; margin-bottom: 10px; color: #e2e8f0; }
+
+    /* Media Containers */
+    .media-wrap { border-radius: 14px; overflow: hidden; background: #000; border: 1px solid var(--border); margin-bottom: 12px; }
+    .media-wrap img { width: 100%; max-height: 460px; object-fit: cover; display: block; }
+    .media-wrap video.landscape { width: 100%; aspect-ratio: 16/9; display: block; }
+    .media-wrap video.vertical { width: 100%; max-height: 520px; aspect-ratio: 9/16; object-fit: cover; display: block; }
+
+    /* Poll Box */
+    .poll-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .poll-opt {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 0.88rem;
+      cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .poll-opt:hover { border-color: var(--primary); }
+
+    /* Action Bar */
+    .actions-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+    .act-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .act-btn.liked { color: var(--accent); border-color: rgba(244, 63, 94, 0.4); }
+    .act-btn.recording { background: rgba(244, 63, 94, 0.2); color: var(--accent); border-color: var(--accent); }
+
+    /* Comments & Voice Notes */
+    .comments-drawer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .comment-item {
+      background: var(--surface); padding: 8px 12px; border-radius: 10px;
+      margin-bottom: 6px; font-size: 0.84rem;
+    }
+    .comment-item strong { color: var(--primary); margin-right: 6px; }
+    .comment-item audio { width: 100%; height: 34px; margin-top: 6px; }
+    .comment-input-row { display: flex; gap: 6px; margin-top: 8px; }
+    .comment-input-row input {
+      flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 999px; font-size: 0.84rem;
+    }
+    .comment-send {
+      background: var(--primary); color: #000; border: none; padding: 0 14px;
+      border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+
+    /* Native Ad Slot */
+    .ad-banner-slot {
+      margin: 8px 16px; padding: 12px; border-radius: 12px;
+      background: var(--surface); border: 1px dashed var(--border);
+      text-align: center; font-size: 0.78rem; color: var(--muted);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 640px; background: rgba(20, 23, 29, 0.96);
+      backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0; z-index: 60;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.75rem;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-weight: 600;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar with 3-in-1 Mode Switcher -->
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-badge">HFM</div>
+          <span>HFM Online</span>
+        </div>
+        <button class="user-chip" onclick="changeUsername()" id="currentUserBtn">@CreatorYou</button>
+      </div>
+      <div class="mode-tabs">
+        <button class="mode-btn active" onclick="filterFeed('all', this)">✨ For You</button>
+        <button class="mode-btn" onclick="filterFeed('watch', this)">📺 Watch</button>
+        <button class="mode-btn" onclick="filterFeed('clips', this)">⚡ Clips</button>
+      </div>
+    </header>
+
+    <!-- Active Creator Circles -->
+    <section class="circles-strip" id="circlesStrip"></section>
+
+    <!-- Hybrid Post Composer -->
+    <section class="composer" id="composerSection">
+      <textarea id="postText" rows="2" placeholder="Share an update on HFM Online, upload a Clip, or start a circle discussion..."></textarea>
+      <div class="composer-controls">
+        <select id="postCategory" class="composer-select">
+          <option value="circle">💬 Circle Post</option>
+          <option value="watch">📺 Watch Video (16:9)</option>
+          <option value="clips">⚡ Clip / Reel (9:16)</option>
+        </select>
+        <label class="file-label">
+          📎 Photo / Video
+          <input type="file" id="postMediaFile" accept="image/*,video/*" hidden onchange="previewFileName()" />
+        </label>
+        <button class="post-btn" onclick="publishPost()">Post</button>
+      </div>
+      <div id="selectedFileName" style="font-size:0.76rem; color:var(--primary); margin-top:6px;"></div>
+    </section>
+
+    <!-- Main Hybrid Feed -->
+    <main class="feed" id="feedContainer"></main>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="filterFeed('all', document.querySelector('.mode-btn'))">
+      <span class="nav-icon">🏠</span><span>Home</span>
+    </button>
+    <button class="nav-btn" onclick="filterFeed('clips', document.querySelectorAll('.mode-btn')[2])">
+      <span class="nav-icon">⚡</span><span>Clips</span>
+    </button>
+    <button class="nav-btn" onclick="document.getElementById('postText').focus()">
+      <span class="nav-icon">➕</span><span>Create</span>
+    </button>
+    <button class="nav-btn" onclick="filterFeed('following', null)">
+      <span class="nav-icon">👥</span><span>Following</span>
+    </button>
+  </nav>
+
+  <script>
+    let currentUser = localStorage.getItem("hfmo_user") || "@CreatorYou";
+    document.getElementById("currentUserBtn").textContent = currentUser;
+
+    function changeUsername() {
+      const name = prompt("Enter your HFM Online Creator Handle (e.g., @AaravVlogs):", currentUser);
+      if (name && name.trim()) {
+        currentUser = name.trim().startsWith("@") ? name.trim() : "@" + name.trim();
+        localStorage.setItem("hfmo_user", currentUser);
+        document.getElementById("currentUserBtn").textContent = currentUser;
+      }
+    }
+
+    const creators = [
+      { name: "Rohan Tech", handle: "@RohanTech", initials: "RT" },
+      { name: "Maya Studio", handle: "@MayaStudio", initials: "MS" },
+      { name: "Kabir Finance", handle: "@KabirFin", initials: "KF" },
+      { name: "Ananya Art", handle: "@AnanyaArt", initials: "AA" },
+      { name: "Dev Stories", handle: "@DevStories", initials: "DS" }
+    ];
+
+    document.getElementById("circlesStrip").innerHTML = creators.map(c => `
+      <div class="circle-item" onclick="alert('Viewing ${c.name} live circle on HFM Online')">
+        <div class="circle-ring"><div class="circle-avatar">${c.initials}</div></div>
+        <span class="circle-name">${c.name}</span>
+      </div>
+    `).join("");
+
+    const defaultPosts = [
+      {
+        id: 101,
+        author: "Maya Studio",
+        handle: "@MayaStudio",
+        initials: "MS",
+        type: "watch",
+        time: "2h ago",
+        caption: "Welcome to HFM Online! Behind the scenes of building a mobile-first creator setup without expensive studio gear. What should we cover in Episode 2?",
+        mediaType: "image",
+        mediaUrl: "https://images.unsplash.com/photo-1598550476439-6847785fcea6?auto=format&fit=crop&w=900&q=80",
+        likes: 142,
+        liked: false,
+        following: false,
+        poll: ["Budget Mic Comparison", "Mobile Editing Workflow", "Monetization Tips"],
+        pollVotes: [48, 65, 89],
+        comments: [
+          { user: "@RohanTech", text: "Episode 2 on monetization tips would be super helpful!" }
+        ]
+      },
+      {
+        id: 102,
+        author: "Kabir Finance",
+        handle: "@KabirFin",
+        initials: "KF",
+        type: "circle",
+        time: "5h ago",
+        caption: "Quick community check: Do you prefer watching 60-second vertical Clips or 10-minute deep-dive Watch videos when learning a new skill?",
+        mediaType: null,
+        mediaUrl: null,
+        likes: 87,
+        liked: false,
+        following: true,
+        poll: null,
+        comments: [
+          { user: "@AnanyaArt", text: "Clips for quick ideas, Watch videos for full tutorials!" }
+        ]
+      }
+    ];
+
+    let posts = JSON.parse(localStorage.getItem("hfmo_posts_v1") || "null") || defaultPosts;
+    let activeFilter = "all";
+
+    function savePosts() {
+      localStorage.setItem("hfmo_posts_v1", JSON.stringify(posts));
+    }
+
+    function previewFileName() {
+      const f = document.getElementById("postMediaFile").files[0];
+      document.getElementById("selectedFileName").textContent = f ? `Selected: ${f.name}` : "";
+    }
+
+    function publishPost() {
+      const text = document.getElementById("postText").value.trim();
+      const type = document.getElementById("postCategory").value;
+      const fileInput = document.getElementById("postMediaFile");
+      const file = fileInput.files[0];
+
+      if (!text && !file) {
+        alert("Write something or attach a photo/video first.");
+        return;
+      }
+
+      let mediaType = null;
+      let mediaUrl = null;
+      if (file) {
+        mediaType = file.type.startsWith("video/") ? "video" : "image";
+        mediaUrl = URL.createObjectURL(file);
+      }
+
+      const newPost = {
+        id: Date.now(),
+        author: currentUser.replace("@", ""),
+        handle: currentUser,
+        initials: currentUser.replace("@", "").slice(0, 2).toUpperCase(),
+        type,
+        time: "Just now",
+        caption: text,
+        mediaType,
+        mediaUrl,
+        likes: 0,
+        liked: false,
+        following: true,
+        poll: null,
+        comments: []
+      };
+
+      posts.unshift(newPost);
+      savePosts();
+      document.getElementById("postText").value = "";
+      fileInput.value = "";
+      document.getElementById("selectedFileName").textContent = "";
+      renderFeed();
+    }
+
+    function filterFeed(filter, btnEl) {
+      activeFilter = filter;
+      if (btnEl) {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+      renderFeed();
+    }
+
+    function toggleLike(id) {
+      const p = posts.find(x => x.id === id);
+      if (!p) return;
+      p.liked = !p.liked;
+      p.likes += p.liked ? 1 : -1;
+      savePosts();
+      renderFeed();
+    }
+
+    function toggleFollow(id) {
+      const p = posts.find(x => x.id === id);
+      if (!p) return;
+      p.following = !p.following;
+      savePosts();
+      renderFeed();
+    }
+
+    function votePoll(postId, optIdx) {
+      const p = posts.find(x => x.id === postId);
+      if (!p || !p.pollVotes) return;
+      p.pollVotes[optIdx] += 1;
+      savePosts();
+      renderFeed();
+    }
+
+    function addTextComment(postId) {
+      const inp = document.getElementById(`c-input-${postId}`);
+      const val = inp.value.trim();
+      if (!val) return;
+      const p = posts.find(x => x.id === postId);
+      p.comments.push({ user: currentUser, text: val });
+      savePosts();
+      renderFeed();
+    }
+
+    // Unique Feature: Record Voice Comment directly in feed
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    async function toggleVoiceComment(postId, btn) {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.classList.remove("recording");
+        btn.textContent = "🎙️ Voice Reply";
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const audioUrl = URL.createObjectURL(blob);
+          const p = posts.find(x => x.id === postId);
+          p.comments.push({ user: currentUser, audioUrl });
+          savePosts();
+          renderFeed();
+          stream.getTracks().forEach(t => t.stop());
+        };
+
+        mediaRecorder.start();
+        btn.classList.add("recording");
+        btn.textContent = "⏹️ Stop & Send";
+      } catch (err) {
+        alert("Please allow microphone permission to post a Voice Comment.");
+      }
+    }
+
+    function renderFeed() {
+      const container = document.getElementById("feedContainer");
+      let list = posts;
+      if (activeFilter === "watch") list = posts.filter(p => p.type === "watch");
+      else if (activeFilter === "clips") list = posts.filter(p => p.type === "clips");
+      else if (activeFilter === "following") list = posts.filter(p => p.following);
+
+      if (!list.length) {
+        container.innerHTML = `<div style="padding:32px; text-align:center; color:var(--muted);">No posts in this tab yet. Be the first to create one on HFM Online!</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((p, idx) => {
+        let mediaHtml = "";
+        if (p.mediaType === "image" && p.mediaUrl) {
+          mediaHtml = `<div class="media-wrap"><img src="${p.mediaUrl}" alt="Post media" /></div>`;
+        } else if (p.mediaType === "video" && p.mediaUrl) {
+          const cls = p.type === "clips" ? "vertical" : "landscape";
+          mediaHtml = `<div class="media-wrap"><video class="${cls}" controls playsinline src="${p.mediaUrl}"></video></div>`;
+        }
+
+        let pollHtml = "";
+        if (p.poll) {
+          const total = p.pollVotes.reduce((a, b) => a + b, 0) || 1;
+          pollHtml = `<div class="poll-box">` + p.poll.map((opt, i) => {
+            const pct = Math.round((p.pollVotes[i] / total) * 100);
+            return `<button class="poll-opt" onclick="votePoll(${p.id}, ${i})"><span>${opt}</span><strong>${pct}%</strong></button>`;
+          }).join("") + `</div>`;
+        }
+
+        const commentsHtml = p.comments.map(c => {
+          if (c.audioUrl) {
+            return `<div class="comment-item"><strong>${c.user}</strong> 🎙️ Voice Reply<audio controls src="${c.audioUrl}"></audio></div>`;
+          }
+          return `<div class="comment-item"><strong>${c.user}</strong> ${c.text}</div>`;
+        }).join("");
+
+        const adSlot = idx === 1 ? `<div class="ad-banner-slot" id="nativeFeedAdSlot">HFM Online Sponsored Slot — Ready for High-CPM Ad Network Script</div>` : "";
+
+        return `
+          <article class="post-card">
+            <div class="post-header">
+              <div class="author-box">
+                <div class="author-pic">${p.initials}</div>
+                <div>
+                  <div class="author-name">${p.author} <span class="mode-pill">${p.type}</span></div>
+                  <div class="post-time">${p.handle} • ${p.time}</div>
+                </div>
+              </div>
+              <button class="follow-btn ${p.following ? 'following' : ''}" onclick="toggleFollow(${p.id})">
+                ${p.following ? 'Subscribed ✓' : '+ Subscribe'}
+              </button>
+            </div>
+
+            ${p.caption ? `<p class="post-caption">${p.caption}</p>` : ""}
+            ${mediaHtml}
+            ${pollHtml}
+
+            <div class="actions-row">
+              <button class="act-btn ${p.liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">
+                ${p.liked ? '❤️' : '🤍'} ${p.likes}
+              </button>
+              <button class="act-btn" onclick="toggleVoiceComment(${p.id}, this)">🎙️ Voice Reply</button>
+              <button class="act-btn" onclick="navigator.clipboard?.writeText(window.location.href); alert('HFM Online post link copied!')">↗️ Share</button>
+            </div>
+
+            <div class="comments-drawer">
+              ${commentsHtml}
+              <div class="comment-input-row">
+                <input type="text" id="c-input-${p.id}" placeholder="Add a comment..." />
+                <button class="comment-send" onclick="addTextComment(${p.id})">Send</button>
+              </div>
+            </div>
+          </article>
+          ${adSlot}
+        `;
+      }).join("");
+    }
+
+    renderFeed();
+  </script>
+</body>
+</html>
