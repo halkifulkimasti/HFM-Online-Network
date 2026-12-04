@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HFM Online Network — Watch, Clips & Community</title>
-  <meta name="description" content="HFM Online Network is a next-generation social media platform combining Watch videos, short Clips, Voice Replies, and Community Circles." />
+  <meta name="description" content="HFM Online Network is a verified social media platform combining Watch videos, short Clips, Voice Replies, and Community Circles." />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0b0d10;
@@ -21,36 +22,41 @@
     body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
     .app-shell { max-width: 640px; margin: 0 auto; min-height: 100vh; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--bg); }
 
-    /* Sticky Top Header */
+    /* Top Header */
     .topbar {
       position: sticky; top: 0; z-index: 50;
       background: rgba(11, 13, 16, 0.92); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border); padding: 12px 16px;
     }
     .brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
-    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.3px; }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.02rem; letter-spacing: -0.3px; }
     .brand-badge {
       padding: 0 8px; height: 30px; border-radius: 9px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
       display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 0.8rem; flex-shrink: 0;
     }
+    .auth-header-btns { display: flex; align-items: center; gap: 6px; }
+    .auth-pill {
+      background: var(--primary); border: none; color: #05101a;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+    }
     .user-chip {
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-      padding: 6px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
+      padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
     }
 
-    /* Unique 3-Mode Hybrid Switcher */
+    /* Mode Switcher */
     .mode-tabs {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
       background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border);
     }
     .mode-btn {
       background: transparent; border: none; color: var(--muted);
-      padding: 8px 6px; border-radius: 9px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+      padding: 8px 6px; border-radius: 9px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
     }
-    .mode-btn.active { background: var(--surface-2); color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .mode-btn.active { background: var(--surface-2); color: var(--primary); }
 
-    /* Creator Stories / Live Circles Strip */
+    /* Circles */
     .circles-strip {
       display: flex; gap: 12px; overflow-x: auto; padding: 12px 16px;
       border-bottom: 1px solid var(--border); scrollbar-width: none;
@@ -63,36 +69,27 @@
     }
     .circle-avatar {
       width: 100%; height: 100%; border-radius: 50%; background: var(--surface-2);
-      border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 1rem;
+      border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 700;
     }
     .circle-name { font-size: 0.74rem; color: var(--muted); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Composer Box */
-    .composer {
-      padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface);
-    }
+    /* Composer */
+    .composer { padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
     .composer textarea {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
       border-radius: 12px; padding: 10px 12px; font-size: 0.92rem; resize: none;
     }
-    .composer-controls {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap;
-    }
-    .composer-select {
+    .composer-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .composer-select, .file-label {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 10px; border-radius: 9px; font-size: 0.82rem; font-weight: 600;
-    }
-    .file-label {
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
-      padding: 7px 11px; border-radius: 9px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      padding: 7px 10px; border-radius: 9px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
     }
     .post-btn {
       background: var(--primary); color: #05101a; border: none;
       padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; cursor: pointer;
     }
 
-    /* Feed Cards */
+    /* Feed */
     .feed { display: flex; flex-direction: column; }
     .post-card { padding: 16px; border-bottom: 1px solid var(--border); }
     .post-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
@@ -102,100 +99,104 @@
       display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary); flex-shrink: 0;
     }
     .author-name { font-weight: 700; font-size: 0.94rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode-pill {
-      font-size: 0.68rem; padding: 2px 7px; border-radius: 6px;
-      background: var(--surface-2); color: var(--primary); font-weight: 700; text-transform: uppercase;
-    }
+    .verified-badge { color: var(--primary); font-size: 0.85rem; }
+    .mode-pill { font-size: 0.68rem; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--primary); font-weight: 700; text-transform: uppercase; }
     .post-time { font-size: 0.76rem; color: var(--muted); }
-    .header-actions { display: flex; align-items: center; gap: 6px; }
-    .follow-btn {
-      background: var(--text); color: #000; border: none; padding: 6px 14px;
-      border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
-    }
+    .follow-btn { background: var(--text); color: #000; border: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
     .follow-btn.following { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-    .delete-btn {
-      background: rgba(244, 63, 94, 0.14); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35);
-      padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
-    }
-    .delete-btn:hover { background: rgba(244, 63, 94, 0.28); }
-
+    .delete-btn { background: rgba(244, 63, 94, 0.14); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
     .post-caption { font-size: 0.94rem; line-height: 1.5; margin-bottom: 10px; color: #e2e8f0; }
 
-    /* Media Containers */
     .media-wrap { border-radius: 14px; overflow: hidden; background: #000; border: 1px solid var(--border); margin-bottom: 12px; }
     .media-wrap img { width: 100%; max-height: 460px; object-fit: cover; display: block; }
     .media-wrap video.landscape { width: 100%; aspect-ratio: 16/9; display: block; }
     .media-wrap video.vertical { width: 100%; max-height: 520px; aspect-ratio: 9/16; object-fit: cover; display: block; }
 
-    /* Poll Box */
-    .poll-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .poll-opt {
-      background: var(--surface); border: 1px solid var(--border); color: var(--text);
-      padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 0.88rem;
-      cursor: pointer; display: flex; justify-content: space-between;
-    }
-    .poll-opt:hover { border-color: var(--primary); }
-
-    /* Action Bar */
     .actions-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
     .act-btn {
       background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-      padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
     }
     .act-btn.liked { color: var(--accent); border-color: rgba(244, 63, 94, 0.4); }
     .act-btn.recording { background: rgba(244, 63, 94, 0.2); color: var(--accent); border-color: var(--accent); }
 
-    /* Comments & Voice Notes */
     .comments-drawer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
-    .comment-item {
-      background: var(--surface); padding: 8px 12px; border-radius: 10px;
-      margin-bottom: 6px; font-size: 0.84rem;
-    }
+    .comment-item { background: var(--surface); padding: 8px 12px; border-radius: 10px; margin-bottom: 6px; font-size: 0.84rem; }
     .comment-item strong { color: var(--primary); margin-right: 6px; }
     .comment-item audio { width: 100%; height: 34px; margin-top: 6px; }
     .comment-input-row { display: flex; gap: 6px; margin-top: 8px; }
-    .comment-input-row input {
-      flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 12px; border-radius: 999px; font-size: 0.84rem;
-    }
-    .comment-send {
-      background: var(--primary); color: #000; border: none; padding: 0 14px;
-      border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
-    }
+    .comment-input-row input { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 0.84rem; }
+    .comment-send { background: var(--primary); color: #000; border: none; padding: 0 14px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
 
-    /* Native Ad Slot */
-    .ad-banner-slot {
-      margin: 8px 16px; padding: 12px; border-radius: 12px;
-      background: var(--surface); border: 1px dashed var(--border);
-      text-align: center; font-size: 0.78rem; color: var(--muted);
+    /* Full Registration Form Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; overflow-y: auto;
     }
+    .modal-backdrop.open { display: flex; }
+    .auth-card {
+      width: 100%; max-width: 430px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.65); max-height: 92vh; overflow-y: auto;
+    }
+    .auth-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .auth-head h2 { font-size: 1.12rem; font-weight: 800; }
+    .close-modal { background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+    .auth-switch-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg);
+      padding: 4px; border-radius: 10px; margin-bottom: 14px;
+    }
+    .auth-tab {
+      background: transparent; border: none; color: var(--muted); padding: 8px;
+      border-radius: 8px; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+    }
+    .auth-tab.active { background: var(--surface-2); color: var(--primary); }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .auth-field { margin-bottom: 10px; }
+    .auth-field label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .auth-field input, .auth-field select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 11px; border-radius: 10px; font-size: 0.88rem;
+    }
+    .username-status { font-size: 0.76rem; font-weight: 700; margin-top: 4px; min-height: 16px; }
+    .terms-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.76rem; color: var(--muted); margin: 8px 0 12px; }
+    .terms-row input { margin-top: 2px; }
+    .primary-submit {
+      width: 100%; background: var(--primary); color: #05101a; border: none;
+      padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.92rem; cursor: pointer;
+    }
+    .primary-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .divider-text { text-align: center; font-size: 0.74rem; color: var(--muted); margin: 12px 0 9px; }
+    .social-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
+    .social-btn {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .auth-msg { font-size: 0.8rem; margin-top: 10px; text-align: center; font-weight: 600; }
 
-    /* Bottom Navigation */
+    /* Bottom Nav */
     .bottom-nav {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 640px; background: rgba(20, 23, 29, 0.96);
-      backdrop-filter: blur(12px); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0; z-index: 60;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0; z-index: 60;
     }
-    .nav-btn {
-      background: none; border: none; color: var(--muted); font-size: 0.75rem;
-      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-weight: 600;
-    }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-weight: 600; }
     .nav-btn.active { color: var(--primary); }
     .nav-icon { font-size: 1.2rem; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Bar with 3-in-1 Mode Switcher -->
     <header class="topbar">
       <div class="brand-row">
         <div class="brand">
           <div class="brand-badge">HFM</div>
           <span>HFM Online Network</span>
         </div>
-        <button class="user-chip" onclick="changeUsername()" id="currentUserBtn">@CreatorYou</button>
+        <div class="auth-header-btns" id="authHeaderArea">
+          <button class="auth-pill" onclick="openAuthModal('signup')">Create Account</button>
+          <button class="user-chip" onclick="openAuthModal('signin')">Sign In</button>
+        </div>
       </div>
       <div class="mode-tabs">
         <button class="mode-btn active" onclick="filterFeed('all', this)">✨ For You</button>
@@ -204,12 +205,10 @@
       </div>
     </header>
 
-    <!-- Active Creator Circles -->
     <section class="circles-strip" id="circlesStrip"></section>
 
-    <!-- Hybrid Post Composer -->
-    <section class="composer" id="composerSection">
-      <textarea id="postText" rows="2" placeholder="Share an update on HFM Online Network, upload a Clip, or start a circle discussion..."></textarea>
+    <section class="composer">
+      <textarea id="postText" rows="2" placeholder="Create an account or sign in to post on HFM Online Network..."></textarea>
       <div class="composer-controls">
         <select id="postCategory" class="composer-select">
           <option value="circle">💬 Circle Post</option>
@@ -225,11 +224,84 @@
       <div id="selectedFileName" style="font-size:0.76rem; color:var(--primary); margin-top:6px;"></div>
     </section>
 
-    <!-- Main Hybrid Feed -->
     <main class="feed" id="feedContainer"></main>
   </div>
 
-  <!-- Bottom Navigation -->
+  <!-- Full Registration Form & Sign In Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="auth-card">
+      <div class="auth-head">
+        <h2 id="authModalTitle">Create a New Account</h2>
+        <button class="close-modal" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <div class="auth-switch-tabs">
+        <button class="auth-tab active" id="tabSignup" onclick="switchAuthTab('signup')">Create Account</button>
+        <button class="auth-tab" id="tabSignin" onclick="switchAuthTab('signin')">Sign In</button>
+      </div>
+
+      <!-- Registration Extra Fields -->
+      <div id="signupExtraFields">
+        <div class="auth-field">
+          <label>Full Name *</label>
+          <input type="text" id="authFullName" placeholder="e.g., Aarav Sharma" />
+        </div>
+
+        <div class="auth-field">
+          <label>Choose Unique Username *</label>
+          <input type="text" id="authUsername" placeholder="e.g., aarav_vlogs" oninput="checkUsernameAvailability()" />
+          <div class="username-status" id="usernameStatusText"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="auth-field">
+            <label>Date of Birth *</label>
+            <input type="date" id="authDob" />
+          </div>
+          <div class="auth-field">
+            <label>Gender</label>
+            <select id="authGender">
+              <option value="Prefer not to say">Prefer not to say</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-field">
+        <label>Email Address *</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" />
+      </div>
+
+      <div class="auth-field">
+        <label>Password (min 6 characters) *</label>
+        <input type="password" id="authPassword" placeholder="••••••••" />
+      </div>
+
+      <div id="signupConfirmPassGroup" class="auth-field">
+        <label>Confirm Password *</label>
+        <input type="password" id="authConfirmPassword" placeholder="••••••••" />
+      </div>
+
+      <div id="signupTermsGroup" class="terms-row">
+        <input type="checkbox" id="authTerms" />
+        <label for="authTerms">I confirm I am at least 13 years old and agree to HFM Online Network Community Guidelines & Privacy Policy.</label>
+      </div>
+
+      <button class="primary-submit" id="authSubmitBtn" onclick="handleFormAuth()">Create New Account</button>
+
+      <div class="divider-text">OR CONTINUE WITH</div>
+      <div class="social-grid">
+        <button class="social-btn" onclick="signInWithProvider('google')">🔵 Continue with Google (Gmail)</button>
+        <button class="social-btn" onclick="signInWithProvider('facebook')">🔷 Continue with Facebook</button>
+        <button class="social-btn" onclick="signInWithProvider('twitter')">⚫ Continue with X (Twitter)</button>
+      </div>
+      <div class="auth-msg" id="authStatusMsg"></div>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="nav-btn active" onclick="filterFeed('all', document.querySelector('.mode-btn'))">
       <span class="nav-icon">🏠</span><span>Home</span>
@@ -237,7 +309,7 @@
     <button class="nav-btn" onclick="filterFeed('clips', document.querySelectorAll('.mode-btn')[2])">
       <span class="nav-icon">⚡</span><span>Clips</span>
     </button>
-    <button class="nav-btn" onclick="document.getElementById('postText').focus()">
+    <button class="nav-btn" onclick="requireAuth(() => document.getElementById('postText').focus())">
       <span class="nav-icon">➕</span><span>Create</span>
     </button>
     <button class="nav-btn" onclick="filterFeed('following', null)">
@@ -246,35 +318,303 @@
   </nav>
 
   <script>
-    let currentUser = localStorage.getItem("hfmon_user") || "@CreatorYou";
-    document.getElementById("currentUserBtn").textContent = currentUser;
+    // Replace with your Supabase Project URL and Anon Key for live global database
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const sb = (SUPABASE_URL.startsWith("http") && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
-    function changeUsername() {
-      const name = prompt("Enter your HFM Online Network Creator Handle (e.g., @AaravVlogs):", currentUser);
-      if (name && name.trim()) {
-        currentUser = name.trim().startsWith("@") ? name.trim() : "@" + name.trim();
-        localStorage.setItem("hfmon_user", currentUser);
-        document.getElementById("currentUserBtn").textContent = currentUser;
+    let currentSessionUser = null;
+    let authMode = "signup";
+    let isUsernameAvailable = false;
+    let usernameCheckTimer = null;
+
+    const defaultReservedUsernames = ["mayastudio", "rohantech", "kabirfin", "ananyaart", "devstories", "admin", "hfmonline"];
+
+    function getLocalAccounts() {
+      return JSON.parse(localStorage.getItem("hfmon_local_accounts") || "[]");
+    }
+
+    function normalizeUsername(raw) {
+      return raw.trim().replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+    }
+
+    function checkUsernameAvailability() {
+      const inputEl = document.getElementById("authUsername");
+      const statusEl = document.getElementById("usernameStatusText");
+      const clean = normalizeUsername(inputEl.value);
+
+      clearTimeout(usernameCheckTimer);
+      isUsernameAvailable = false;
+
+      if (!clean) {
+        statusEl.textContent = "";
+        return;
+      }
+      if (clean.length < 3) {
+        statusEl.style.color = "#fb7185";
+        statusEl.textContent = "⚠️ Username must be at least 3 characters (letters, numbers, _).";
+        return;
+      }
+
+      statusEl.style.color = "#94a3b8";
+      statusEl.textContent = "Checking @" + clean + "...";
+
+      usernameCheckTimer = setTimeout(async () => {
+        if (sb) {
+          const { data, error } = await sb
+            .from("profiles")
+            .select("username")
+            .eq("username", clean)
+            .maybeSingle();
+
+          if (!error && data) {
+            isUsernameAvailable = false;
+            statusEl.style.color = "#fb7185";
+            statusEl.textContent = `❌ @${clean} is already taken. Try another username.`;
+            return;
+          }
+          if (!error && !data) {
+            isUsernameAvailable = true;
+            statusEl.style.color = "#10b981";
+            statusEl.textContent = `✅ @${clean} is available!`;
+            return;
+          }
+        }
+
+        const localUsers = getLocalAccounts().map(u => u.username.toLowerCase());
+        if (defaultReservedUsernames.includes(clean) || localUsers.includes(clean)) {
+          isUsernameAvailable = false;
+          statusEl.style.color = "#fb7185";
+          statusEl.textContent = `❌ @${clean} is already taken. Please choose another.`;
+        } else {
+          isUsernameAvailable = true;
+          statusEl.style.color = "#10b981";
+          statusEl.textContent = `✅ @${clean} is available!`;
+        }
+      }, 300);
+    }
+
+    function openAuthModal(mode = "signup") {
+      switchAuthTab(mode);
+      document.getElementById("authStatusMsg").textContent = "";
+      document.getElementById("authModal").classList.add("open");
+    }
+
+    function closeAuthModal() {
+      document.getElementById("authModal").classList.remove("open");
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById("tabSignup").classList.toggle("active", mode === "signup");
+      document.getElementById("tabSignin").classList.toggle("active", mode === "signin");
+      const showSignup = mode === "signup";
+      document.getElementById("signupExtraFields").style.display = showSignup ? "block" : "none";
+      document.getElementById("signupConfirmPassGroup").style.display = showSignup ? "block" : "none";
+      document.getElementById("signupTermsGroup").style.display = showSignup ? "flex" : "none";
+      document.getElementById("authModalTitle").textContent = showSignup ? "Create a New Account" : "Sign In to HFM Online Network";
+      document.getElementById("authSubmitBtn").textContent = showSignup ? "Create New Account" : "Sign In";
+    }
+
+    function requireAuth(callback) {
+      if (!currentSessionUser) {
+        openAuthModal("signup");
+        const msgEl = document.getElementById("authStatusMsg");
+        msgEl.style.color = "#fb7185";
+        msgEl.textContent = "Please create an account or sign in first.";
+        return;
+      }
+      callback();
+    }
+
+    async function handleFormAuth() {
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      const password = document.getElementById("authPassword").value;
+      const msgEl = document.getElementById("authStatusMsg");
+
+      if (authMode === "signup") {
+        const fullName = document.getElementById("authFullName").value.trim();
+        const username = normalizeUsername(document.getElementById("authUsername").value);
+        const dob = document.getElementById("authDob").value;
+        const gender = document.getElementById("authGender").value;
+        const confirmPass = document.getElementById("authConfirmPassword").value;
+        const termsOk = document.getElementById("authTerms").checked;
+
+        if (!fullName) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Please enter your Full Name."; return; }
+        if (!username || username.length < 3) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Please choose a valid Username."; return; }
+        if (!isUsernameAvailable) { msgEl.style.color = "#fb7185"; msgEl.textContent = `❌ @${username} is already taken. Choose another username.`; return; }
+        if (!dob) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Please select your Date of Birth."; return; }
+        if (!email || !email.includes("@")) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Please enter a valid Email Address."; return; }
+        if (password.length < 6) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Password must be at least 6 characters."; return; }
+        if (password !== confirmPass) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Passwords do not match."; return; }
+        if (!termsOk) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Please accept the Community Guidelines & Privacy Policy."; return; }
+
+        if (sb) {
+          const { data: existing } = await sb.from("profiles").select("username").eq("username", username).maybeSingle();
+          if (existing) {
+            msgEl.style.color = "#fb7185";
+            msgEl.textContent = `❌ @${username} was just taken. Please pick another username.`;
+            return;
+          }
+
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName, username, handle: "@" + username, dob, gender } }
+          });
+          if (error) {
+            msgEl.style.color = "#fb7185";
+            msgEl.textContent = error.message;
+            return;
+          }
+          if (data.user) {
+            await sb.from("profiles").insert([{ id: data.user.id, username, full_name: fullName, dob, gender }]);
+          }
+          msgEl.style.color = "#10b981";
+          msgEl.textContent = "Account created! Please check your email to verify and sign in.";
+          return;
+        }
+
+        const accounts = getLocalAccounts();
+        if (accounts.some(a => a.email === email)) {
+          msgEl.style.color = "#fb7185";
+          msgEl.textContent = "An account with this email already exists. Please Sign In.";
+          return;
+        }
+        const newUser = {
+          id: "local_" + Date.now(),
+          fullName,
+          username,
+          handle: "@" + username,
+          dob,
+          gender,
+          email,
+          password
+        };
+        accounts.push(newUser);
+        localStorage.setItem("hfmon_local_accounts", JSON.stringify(accounts));
+        localStorage.setItem("hfmon_active_local_user", JSON.stringify(newUser));
+        currentSessionUser = newUser;
+        updateHeaderAuthUI();
+        closeAuthModal();
+        renderFeed();
+      } else {
+        if (!email || !password) {
+          msgEl.style.color = "#fb7185";
+          msgEl.textContent = "Enter your email and password.";
+          return;
+        }
+        if (sb) {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) {
+            msgEl.style.color = "#fb7185";
+            msgEl.textContent = error.message;
+          } else {
+            closeAuthModal();
+          }
+          return;
+        }
+
+        const matched = getLocalAccounts().find(a => a.email === email && a.password === password);
+        if (!matched) {
+          msgEl.style.color = "#fb7185";
+          msgEl.textContent = "Invalid email or password.";
+          return;
+        }
+        localStorage.setItem("hfmon_active_local_user", JSON.stringify(matched));
+        currentSessionUser = matched;
+        updateHeaderAuthUI();
+        closeAuthModal();
         renderFeed();
       }
     }
 
-    const creators = [
-      { name: "Rohan Tech", handle: "@RohanTech", initials: "RT" },
-      { name: "Maya Studio", handle: "@MayaStudio", initials: "MS" },
-      { name: "Kabir Finance", handle: "@KabirFin", initials: "KF" },
-      { name: "Ananya Art", handle: "@AnanyaArt", initials: "AA" },
-      { name: "Dev Stories", handle: "@DevStories", initials: "DS" }
-    ];
+    async function signInWithProvider(provider) {
+      const msgEl = document.getElementById("authStatusMsg");
+      if (!sb) {
+        msgEl.style.color = "#fb7185";
+        msgEl.textContent = "Add SUPABASE_URL & SUPABASE_ANON_KEY in code to activate Google/Facebook/X login.";
+        return;
+      }
+      const { error } = await sb.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) {
+        msgEl.style.color = "#fb7185";
+        msgEl.textContent = error.message;
+      }
+    }
 
+    async function logoutUser() {
+      if (sb) await sb.auth.signOut();
+      localStorage.removeItem("hfmon_active_local_user");
+      currentSessionUser = null;
+      updateHeaderAuthUI();
+      renderFeed();
+    }
+
+    function getUserHandle() {
+      if (!currentSessionUser) return "@Guest";
+      if (currentSessionUser.handle) return currentSessionUser.handle;
+      return currentSessionUser.user_metadata?.handle || ("@" + currentSessionUser.email.split("@")[0]);
+    }
+
+    function getUserDisplayName() {
+      if (!currentSessionUser) return "Guest";
+      return currentSessionUser.fullName || currentSessionUser.user_metadata?.full_name || getUserHandle().replace("@", "");
+    }
+
+    function updateHeaderAuthUI() {
+      const area = document.getElementById("authHeaderArea");
+      if (currentSessionUser) {
+        area.innerHTML = `
+          <span class="user-chip">✓ ${getUserHandle()}</span>
+          <button class="delete-btn" onclick="logoutUser()">Logout</button>
+        `;
+      } else {
+        area.innerHTML = `
+          <button class="auth-pill" onclick="openAuthModal('signup')">Create Account</button>
+          <button class="user-chip" onclick="openAuthModal('signin')">Sign In</button>
+        `;
+      }
+    }
+
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        currentSessionUser = data.session?.user || null;
+        updateHeaderAuthUI();
+        renderFeed();
+      });
+      sb.auth.onAuthStateChange((_event, session) => {
+        currentSessionUser = session?.user || null;
+        updateHeaderAuthUI();
+        renderFeed();
+      });
+    } else {
+      const savedLocal = localStorage.getItem("hfmon_active_local_user");
+      if (savedLocal) {
+        currentSessionUser = JSON.parse(savedLocal);
+        updateHeaderAuthUI();
+      }
+    }
+
+    const creators = [
+      { name: "Rohan Tech", initials: "RT" },
+      { name: "Maya Studio", initials: "MS" },
+      { name: "Kabir Finance", initials: "KF" },
+      { name: "Ananya Art", initials: "AA" }
+    ];
     document.getElementById("circlesStrip").innerHTML = creators.map(c => `
-      <div class="circle-item" onclick="alert('Viewing ${c.name} live circle on HFM Online Network')">
+      <div class="circle-item">
         <div class="circle-ring"><div class="circle-avatar">${c.initials}</div></div>
         <span class="circle-name">${c.name}</span>
       </div>
     `).join("");
 
-    const defaultPosts = [
+    let posts = JSON.parse(localStorage.getItem("hfmon_posts_v1") || "null") || [
       {
         id: 101,
         author: "Maya Studio",
@@ -282,99 +622,64 @@
         initials: "MS",
         type: "watch",
         time: "2h ago",
-        caption: "Welcome to HFM Online Network! Behind the scenes of building a mobile-first creator setup without expensive studio gear. What should we cover in Episode 2?",
+        caption: "Welcome to HFM Online Network! Create your unique username and verified account to post videos, Clips, and Voice Replies.",
         mediaType: "image",
         mediaUrl: "https://images.unsplash.com/photo-1598550476439-6847785fcea6?auto=format&fit=crop&w=900&q=80",
         likes: 142,
         liked: false,
         following: false,
-        poll: ["Budget Mic Comparison", "Mobile Editing Workflow", "Monetization Tips"],
-        pollVotes: [48, 65, 89],
-        comments: [
-          { user: "@RohanTech", text: "Episode 2 on monetization tips would be super helpful!" }
-        ]
-      },
-      {
-        id: 102,
-        author: "Kabir Finance",
-        handle: "@KabirFin",
-        initials: "KF",
-        type: "circle",
-        time: "5h ago",
-        caption: "Quick community check: Do you prefer watching 60-second vertical Clips or 10-minute deep-dive Watch videos when learning a new skill?",
-        mediaType: null,
-        mediaUrl: null,
-        likes: 87,
-        liked: false,
-        following: true,
-        poll: null,
-        comments: [
-          { user: "@AnanyaArt", text: "Clips for quick ideas, Watch videos for full tutorials!" }
-        ]
+        comments: [{ user: "@RohanTech", text: "Unique username protection works great!" }]
       }
     ];
-
-    let posts = JSON.parse(localStorage.getItem("hfmon_posts_v1") || "null") || defaultPosts;
     let activeFilter = "all";
 
-    function savePosts() {
-      localStorage.setItem("hfmon_posts_v1", JSON.stringify(posts));
-    }
-
+    function savePosts() { localStorage.setItem("hfmon_posts_v1", JSON.stringify(posts)); }
     function previewFileName() {
       const f = document.getElementById("postMediaFile").files[0];
       document.getElementById("selectedFileName").textContent = f ? `Selected: ${f.name}` : "";
     }
 
     function publishPost() {
-      const text = document.getElementById("postText").value.trim();
-      const type = document.getElementById("postCategory").value;
-      const fileInput = document.getElementById("postMediaFile");
-      const file = fileInput.files[0];
+      requireAuth(() => {
+        const text = document.getElementById("postText").value.trim();
+        const type = document.getElementById("postCategory").value;
+        const fileInput = document.getElementById("postMediaFile");
+        const file = fileInput.files[0];
+        if (!text && !file) return alert("Write something or attach a photo/video first.");
 
-      if (!text && !file) {
-        alert("Write something or attach a photo/video first.");
-        return;
-      }
-
-      let mediaType = null;
-      let mediaUrl = null;
-      if (file) {
-        mediaType = file.type.startsWith("video/") ? "video" : "image";
-        mediaUrl = URL.createObjectURL(file);
-      }
-
-      const newPost = {
-        id: Date.now(),
-        author: currentUser.replace("@", ""),
-        handle: currentUser,
-        initials: currentUser.replace("@", "").slice(0, 2).toUpperCase(),
-        type,
-        time: "Just now",
-        caption: text,
-        mediaType,
-        mediaUrl,
-        isOwn: true,
-        likes: 0,
-        liked: false,
-        following: true,
-        poll: null,
-        comments: []
-      };
-
-      posts.unshift(newPost);
-      savePosts();
-      document.getElementById("postText").value = "";
-      fileInput.value = "";
-      document.getElementById("selectedFileName").textContent = "";
-      renderFeed();
+        const handle = getUserHandle();
+        const displayName = getUserDisplayName();
+        posts.unshift({
+          id: Date.now(),
+          userId: currentSessionUser.id,
+          author: displayName,
+          handle,
+          initials: displayName.slice(0, 2).toUpperCase(),
+          type,
+          time: "Just now",
+          caption: text,
+          mediaType: file ? (file.type.startsWith("video/") ? "video" : "image") : null,
+          mediaUrl: file ? URL.createObjectURL(file) : null,
+          likes: 0,
+          liked: false,
+          following: true,
+          comments: []
+        });
+        savePosts();
+        document.getElementById("postText").value = "";
+        fileInput.value = "";
+        document.getElementById("selectedFileName").textContent = "";
+        renderFeed();
+      });
     }
 
     function deletePost(id) {
-      if (!confirm("Are you sure you want to delete this post?")) return;
-      posts = posts.filter(p => p.id !== id);
-      savePosts();
-      renderFeed();
+      requireAuth(() => {
+        if (!confirm("Delete this post?")) return;
+        posts = posts.filter(p => p.id !== id);
+        savePosts();
+        renderFeed();
+      });
     }
 
     function filterFeed(filter, btnEl) {
@@ -387,73 +692,66 @@
     }
 
     function toggleLike(id) {
-      const p = posts.find(x => x.id === id);
-      if (!p) return;
-      p.liked = !p.liked;
-      p.likes += p.liked ? 1 : -1;
-      savePosts();
-      renderFeed();
+      requireAuth(() => {
+        const p = posts.find(x => x.id === id);
+        if (!p) return;
+        p.liked = !p.liked;
+        p.likes += p.liked ? 1 : -1;
+        savePosts();
+        renderFeed();
+      });
     }
 
     function toggleFollow(id) {
-      const p = posts.find(x => x.id === id);
-      if (!p) return;
-      p.following = !p.following;
-      savePosts();
-      renderFeed();
-    }
-
-    function votePoll(postId, optIdx) {
-      const p = posts.find(x => x.id === postId);
-      if (!p || !p.pollVotes) return;
-      p.pollVotes[optIdx] += 1;
-      savePosts();
-      renderFeed();
+      requireAuth(() => {
+        const p = posts.find(x => x.id === id);
+        if (!p) return;
+        p.following = !p.following;
+        savePosts();
+        renderFeed();
+      });
     }
 
     function addTextComment(postId) {
-      const inp = document.getElementById(`c-input-${postId}`);
-      const val = inp.value.trim();
-      if (!val) return;
-      const p = posts.find(x => x.id === postId);
-      p.comments.push({ user: currentUser, text: val });
-      savePosts();
-      renderFeed();
+      requireAuth(() => {
+        const inp = document.getElementById(`c-input-${postId}`);
+        const val = inp.value.trim();
+        if (!val) return;
+        posts.find(x => x.id === postId).comments.push({ user: getUserHandle(), text: val });
+        savePosts();
+        renderFeed();
+      });
     }
 
     let mediaRecorder = null;
     let audioChunks = [];
-
-    async function toggleVoiceComment(postId, btn) {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-        btn.classList.remove("recording");
-        btn.textContent = "🎙️ Voice Reply";
-        return;
-      }
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorder = new MediaRecorder(stream);
-        audioChunks = [];
-
-        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-        mediaRecorder.onstop = () => {
-          const blob = new Blob(audioChunks, { type: "audio/webm" });
-          const audioUrl = URL.createObjectURL(blob);
-          const p = posts.find(x => x.id === postId);
-          p.comments.push({ user: currentUser, audioUrl });
-          savePosts();
-          renderFeed();
-          stream.getTracks().forEach(t => t.stop());
-        };
-
-        mediaRecorder.start();
-        btn.classList.add("recording");
-        btn.textContent = "⏹️ Stop & Send";
-      } catch (err) {
-        alert("Please allow microphone permission to post a Voice Comment.");
-      }
+    function toggleVoiceComment(postId, btn) {
+      requireAuth(async () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+          btn.classList.remove("recording");
+          btn.textContent = "🎙️ Voice Reply";
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            const audioUrl = URL.createObjectURL(new Blob(audioChunks, { type: "audio/webm" }));
+            posts.find(x => x.id === postId).comments.push({ user: getUserHandle(), audioUrl });
+            savePosts();
+            renderFeed();
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          btn.classList.add("recording");
+          btn.textContent = "⏹️ Stop & Send";
+        } catch {
+          alert("Please allow microphone permission.");
+        }
+      });
     }
 
     function renderFeed() {
@@ -463,42 +761,23 @@
       else if (activeFilter === "clips") list = posts.filter(p => p.type === "clips");
       else if (activeFilter === "following") list = posts.filter(p => p.following);
 
-      if (!list.length) {
-        container.innerHTML = `<div style="padding:32px; text-align:center; color:var(--muted);">No posts in this tab yet. Be the first to create one on HFM Online Network!</div>`;
-        return;
-      }
-
-      container.innerHTML = list.map((p, idx) => {
+      container.innerHTML = list.map(p => {
         let mediaHtml = "";
-        if (p.mediaType === "image" && p.mediaUrl) {
-          mediaHtml = `<div class="media-wrap"><img src="${p.mediaUrl}" alt="Post media" /></div>`;
-        } else if (p.mediaType === "video" && p.mediaUrl) {
+        if (p.mediaType === "image" && p.mediaUrl) mediaHtml = `<div class="media-wrap"><img src="${p.mediaUrl}" alt="Post" /></div>`;
+        if (p.mediaType === "video" && p.mediaUrl) {
           const cls = p.type === "clips" ? "vertical" : "landscape";
           mediaHtml = `<div class="media-wrap"><video class="${cls}" controls playsinline src="${p.mediaUrl}"></video></div>`;
         }
 
-        let pollHtml = "";
-        if (p.poll) {
-          const total = p.pollVotes.reduce((a, b) => a + b, 0) || 1;
-          pollHtml = `<div class="poll-box">` + p.poll.map((opt, i) => {
-            const pct = Math.round((p.pollVotes[i] / total) * 100);
-            return `<button class="poll-opt" onclick="votePoll(${p.id}, ${i})"><span>${opt}</span><strong>${pct}%</strong></button>`;
-          }).join("") + `</div>`;
-        }
+        const commentsHtml = p.comments.map(c => c.audioUrl
+          ? `<div class="comment-item"><strong>${c.user}</strong> 🎙️ Voice Reply<audio controls src="${c.audioUrl}"></audio></div>`
+          : `<div class="comment-item"><strong>${c.user}</strong> ${c.text}</div>`
+        ).join("");
 
-        const commentsHtml = p.comments.map(c => {
-          if (c.audioUrl) {
-            return `<div class="comment-item"><strong>${c.user}</strong> 🎙️ Voice Reply<audio controls src="${c.audioUrl}"></audio></div>`;
-          }
-          return `<div class="comment-item"><strong>${c.user}</strong> ${c.text}</div>`;
-        }).join("");
-
-        const isCreatorOwn = p.isOwn || p.handle === currentUser;
-        const rightActionBtn = isCreatorOwn
+        const isOwner = currentSessionUser && (p.userId === currentSessionUser.id || p.handle === getUserHandle());
+        const rightBtn = isOwner
           ? `<button class="delete-btn" onclick="deletePost(${p.id})">🗑️ Delete</button>`
           : `<button class="follow-btn ${p.following ? 'following' : ''}" onclick="toggleFollow(${p.id})">${p.following ? 'Subscribed ✓' : '+ Subscribe'}</button>`;
-
-        const adSlot = idx === 1 ? `<div class="ad-banner-slot" id="nativeFeedAdSlot">HFM Online Network Sponsored Slot — Ready for High-CPM Ad Network Script</div>` : "";
 
         return `
           <article class="post-card">
@@ -506,36 +785,27 @@
               <div class="author-box">
                 <div class="author-pic">${p.initials}</div>
                 <div>
-                  <div class="author-name">${p.author} <span class="mode-pill">${p.type}</span></div>
+                  <div class="author-name">${p.author} <span class="verified-badge">✓</span> <span class="mode-pill">${p.type}</span></div>
                   <div class="post-time">${p.handle} • ${p.time}</div>
                 </div>
               </div>
-              <div class="header-actions">
-                ${rightActionBtn}
-              </div>
+              ${rightBtn}
             </div>
-
             ${p.caption ? `<p class="post-caption">${p.caption}</p>` : ""}
             ${mediaHtml}
-            ${pollHtml}
-
             <div class="actions-row">
-              <button class="act-btn ${p.liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">
-                ${p.liked ? '❤️' : '🤍'} ${p.likes}
-              </button>
+              <button class="act-btn ${p.liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">${p.liked ? '❤️' : '🤍'} ${p.likes}</button>
               <button class="act-btn" onclick="toggleVoiceComment(${p.id}, this)">🎙️ Voice Reply</button>
-              <button class="act-btn" onclick="navigator.clipboard?.writeText(window.location.href); alert('HFM Online Network post link copied!')">↗️ Share</button>
+              <button class="act-btn" onclick="navigator.clipboard?.writeText(window.location.href); alert('Link copied!')">↗️ Share</button>
             </div>
-
             <div class="comments-drawer">
               ${commentsHtml}
               <div class="comment-input-row">
-                <input type="text" id="c-input-${p.id}" placeholder="Add a comment..." />
+                <input type="text" id="c-input-${p.id}" placeholder="Add a verified comment..." />
                 <button class="comment-send" onclick="addTextComment(${p.id})">Send</button>
               </div>
             </div>
           </article>
-          ${adSlot}
         `;
       }).join("");
     }
