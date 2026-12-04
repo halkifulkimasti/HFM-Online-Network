@@ -86,7 +86,7 @@
       background: none; border: none; color: var(--muted); font-size: 0.78rem; cursor: pointer; text-decoration: underline;
     }
 
-    /* ================= 2. MAIN APP SHELL ================= */
+    /* ================= 2. MAIN SOCIAL MEDIA INTERFACE ================= */
     .app-shell {
       display: none;
       max-width: 650px; margin: 0 auto; min-height: 100vh;
@@ -151,7 +151,6 @@
     .author-pic img { width: 100%; height: 100%; object-fit: cover; }
     .author-name { font-weight: 700; font-size: 0.94rem; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .verified-badge { color: var(--primary); font-size: 0.85rem; }
-    .monetized-tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 6px; background: rgba(16,185,129,0.18); color: var(--success); font-weight: 800; }
     .mode-pill { font-size: 0.66rem; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--primary); font-weight: 700; text-transform: uppercase; }
     .post-time { font-size: 0.75rem; color: var(--muted); }
     .post-actions-top { display: flex; align-items: center; gap: 6px; }
@@ -185,7 +184,6 @@
     .comment-input-row input { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 0.84rem; }
     .comment-send { background: var(--primary); color: #000; border: none; padding: 0 14px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
 
-    /* AdSense / Revenue Slot */
     .ad-banner-slot {
       margin: 10px 16px; padding: 12px; border-radius: 12px;
       background: var(--surface); border: 1px dashed var(--border);
@@ -207,7 +205,6 @@
     .panel-card h3 { font-size: 0.96rem; margin-bottom: 10px; color: var(--primary); }
     .panel-card p { font-size: 0.86rem; color: #cbd5e1; line-height: 1.55; margin-bottom: 8px; }
 
-    /* Monetization Progress Bars & Countdown */
     .countdown-banner {
       background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(244,63,94,0.14));
       border: 1px solid rgba(56,189,248,0.35); border-radius: 12px;
@@ -223,7 +220,6 @@
     .rev-box span { display: block; font-size: 0.74rem; color: var(--muted); }
     .rev-box strong { font-size: 1.05rem; color: var(--success); }
 
-    /* Profile Header */
     .profile-banner {
       height: 105px; border-radius: 14px;
       background: linear-gradient(135deg, #0ea5e9, #f43f5e); margin-bottom: -34px;
@@ -627,7 +623,7 @@
       </div>
     </div>
 
-    <!-- SECTION G: MULTI-REASON HELP & SUPPORT CENTER (Connected to halkifulkimasti@gmail.com) -->
+    <!-- SECTION G: MULTI-REASON HELP & SUPPORT CENTER -->
     <div class="section-view" id="section-support">
       <div class="section-title">🛟 Help & Support Center</div>
 
@@ -758,9 +754,9 @@
     const TARGET_FOLLOWERS = 500;
     const TARGET_WATCH_HOURS = 250;
 
-    // Optional Supabase Cloud Credentials
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    // Connected to your Supabase Project
+    const SUPABASE_URL = "https://ojiuovgslkuyupolrozs.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_hPkKWGlil2iWzX98g83EbQ_UTgwb7bk";
     const sb = (SUPABASE_URL.startsWith("http") && window.supabase)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
@@ -938,7 +934,7 @@
             await sb.from("profiles").insert([{ id: data.user.id, username, full_name: fullName, dob, gender }]);
           }
           msgEl.style.color = "#10b981";
-          msgEl.textContent = "Account created! Verify your email and sign in.";
+          msgEl.textContent = "Account created! Check your email to verify (or sign in now if email confirmation is off).";
           return;
         }
 
@@ -961,7 +957,7 @@
           followersList: [],
           watchSeconds: 0,
           challengeStartTime: Date.now(),
-          monetizationStatus: "in_progress", // in_progress | pending_review | approved
+          monetizationStatus: "in_progress",
           payoutUpi: "",
           walletInr: 0
         };
@@ -974,8 +970,9 @@
       } else {
         if (!email || !password) { msgEl.style.color = "#fb7185"; msgEl.textContent = "Enter email and password."; return; }
         if (sb) {
-          const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) { msgEl.style.color = "#fb7185"; msgEl.textContent = error.message; }
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) { msgEl.style.color = "#fb7185"; msgEl.textContent = error.message; return; }
+          if (data.user) hydrateSupabaseUser(data.user);
           return;
         }
         const matched = getLocalAccounts().find(a => a.email === email && a.password === password);
@@ -986,11 +983,40 @@
       }
     }
 
+    function hydrateSupabaseUser(sbUser) {
+      const meta = sbUser.user_metadata || {};
+      const uname = meta.username || sbUser.email.split("@")[0].replace(/[^a-z0-9_]/gi, "").toLowerCase();
+      currentUser = {
+        id: sbUser.id,
+        fullName: meta.full_name || uname,
+        username: uname,
+        handle: meta.handle || ("@" + uname),
+        dob: meta.dob || "",
+        gender: meta.gender || "Prefer not to say",
+        category: meta.category || "Creator",
+        email: sbUser.email,
+        bio: "Welcome to my official HFM Online Network profile.",
+        avatarUrl: meta.avatar_url || "",
+        isPrivate: false,
+        allowVoice: true,
+        savedIds: [],
+        blockedHandles: [],
+        followersList: [],
+        watchSeconds: 0,
+        challengeStartTime: Date.now(),
+        monetizationStatus: "in_progress",
+        payoutUpi: "",
+        walletInr: 0
+      };
+      localStorage.setItem("hfmon_session_v3", JSON.stringify(currentUser));
+      enterMainApp();
+    }
+
     async function signInWithProvider(provider) {
       const msgEl = document.getElementById("authStatusMsg");
       if (!sb) {
         msgEl.style.color = "#fb7185";
-        msgEl.textContent = "Connect SUPABASE_URL & SUPABASE_ANON_KEY in code to activate Google/Facebook/X login.";
+        msgEl.textContent = "Supabase not connected.";
         return;
       }
       const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } });
@@ -1061,7 +1087,6 @@
       if (target) {
         target.watchSeconds = (target.watchSeconds || 0) + seconds;
         if (target.monetizationStatus === "approved") {
-          // Sample creator share calculation (55% creator revenue share)
           target.walletInr = (target.walletInr || 0) + (seconds * 0.015);
         }
         saveLocalAccounts(all);
@@ -1724,7 +1749,17 @@
     }
 
     /* ================= STARTUP SESSION CHECK ================= */
-    (function initApp() {
+    (async function initApp() {
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user) {
+          hydrateSupabaseUser(data.session.user);
+          return;
+        }
+        sb.auth.onAuthStateChange((_event, session) => {
+          if (session?.user) hydrateSupabaseUser(session.user);
+        });
+      }
       const savedSession = localStorage.getItem("hfmon_session_v3");
       if (savedSession) {
         currentUser = JSON.parse(savedSession);
